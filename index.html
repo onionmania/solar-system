@@ -160,6 +160,10 @@ i.saturn::after{content:"";position:absolute;inset:30% -20%;border:calc(var(--s)
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
 <script>addEventListener('error',e=>{if(!window.ready&&(!e.target.tagName||e.target.tagName==='SCRIPT'))document.getElementById('msg').textContent='3D 화면을 열지 못했어요. 인터넷을 확인하고 다시 열어 주세요.'},true)</script>
 <script type="module" src="app.js"></script>
-<script>if("serviceWorker"in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}})</script>
+<script>if("serviceWorker"in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){
+// 새 버전이 받아지면 한 번만 자동으로 새로고침해서 바로 새 화면을 보여 줘요 (처음 설치할 때는 새로고침 안 함)
+var had=!!navigator.serviceWorker.controller,done=false;
+navigator.serviceWorker.addEventListener("controllerchange",function(){if(had&&!done){done=true;location.reload()}});
+addEventListener("load",function(){try{navigator.serviceWorker.register("sw.js").then(function(r){r.update().catch(function(){})}).catch(function(){})}catch(e){}})}</script>
 </body>
 </html>
