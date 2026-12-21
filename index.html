@@ -116,6 +116,9 @@ i.saturn::after{content:"";position:absolute;inset:30% -20%;border:calc(var(--s)
 #tabs{display:flex;gap:6px;overflow-x:auto;padding:0 12px;scrollbar-width:none;touch-action:pan-x}
 #tabs::-webkit-scrollbar{display:none}
 #tabs::before,#tabs::after{content:"";margin:auto}
+#tabs #mode{background:#0d1230;border:1.5px dashed #6a79c0;color:#cdd6ff;font-weight:700;padding:0 13px}
+#tabs #mode.real{background:#e9f0ff;color:#10142c;border:1.5px solid transparent}
+#pick,#tabs{cursor:grab}#pick.drag,#tabs.drag{cursor:grabbing;user-select:none}#pick.drag button,#tabs.drag button{pointer-events:none}
 #tabs button{flex:none;min-height:44px;padding:0 14px;border-radius:22px;background:var(--panel);border:1.5px solid var(--line);color:var(--c,var(--ink));font-size:16px}
 #tabs [aria-pressed=true]{background:var(--c,var(--ink));color:#10142c;border-color:transparent}
 #credit{flex:none;align-self:center;min-height:44px;padding:0 14px;font-size:14px;color:var(--soft)}
@@ -143,7 +146,7 @@ i.saturn::after{content:"";position:absolute;inset:30% -20%;border:calc(var(--s)
     <p id="text"></p><dl id="facts"></dl><dl id="phys"></dl>
     <div id="moons"></div><div id="links"></div>
   </section>
-  <div id="tabs" role="group" aria-label="분류 고르기"></div>
+  <div id="tabs" role="group" aria-label="분류 고르기"><button id="mode" aria-label="보기 방식 바꾸기: 보기 좋게 또는 진짜 그대로"><span id="modei">🔭</span> <span id="modet">보기 좋게</span></button></div>
   <nav id="pick" aria-label="천체 고르기"></nav>
 </div>
 <dialog id="about" aria-label="사진 출처와 도움말">

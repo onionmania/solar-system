@@ -31,3 +31,7 @@
 ## 글꼴
 
 [Pretendard](https://github.com/orioncactus/pretendard) (SIL Open Font License 1.1)를 화면에 쓰는 글자만 골라 `lib/fonts/`에 내장했어요. 글을 많이 바꾼 뒤에는 `python3 tools-build-font.py 원본PretendardVariable.woff2`로 다시 만들고, `python3 tools-build-sw.py`도 실행하세요.
+
+## 보기 좋게 / 진짜 그대로
+
+아래 분류 줄 맨 앞 단추로 바꿔요. "진짜 그대로"에서는 행성 거리를 진짜 비율(AU)로, 자전과 위성 공전을 진짜 시간으로 보여 줘요. 천체 크기는 눈에 보이게 키워 두었고, 진짜 크기는 "크기 대보기"에서 볼 수 있어요. 값은 `data.js`의 `REAL_AU`, `SPIN_H`에 있어요.

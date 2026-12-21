@@ -121,3 +121,7 @@ export const PHYS = {
   charon:   ['달의 46분의 1쯤', '1.6×10²¹kg'],
   ceres:    ['달의 80분의 1쯤', '9.4×10²⁰kg'],
 };
+
+// "진짜 그대로" 모드용: 태양에서 떨어진 진짜 거리(AU)와 진짜 자전 시간(시간). 위성은 늘 한쪽 면만 행성을 보며 돌아요.
+export const REAL_AU = { mercury: .387, venus: .723, earth: 1, mars: 1.524, jupiter: 5.203, saturn: 9.537, uranus: 19.19, neptune: 30.07, mainbelt: 2.7, kuiper: 40 };
+export const SPIN_H = { sun: 609, mercury: 1407.6, venus: 5832.5, earth: 23.934, mars: 24.623, jupiter: 9.925, saturn: 10.656, uranus: 17.24, neptune: 16.11, pluto: 153.3, ceres: 9.07, vesta: 5.34, haumea: 3.92, makemake: 22.8, eris: 25.9, halley: 52.8 };
