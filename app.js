@@ -358,16 +358,16 @@ addEventListener('pointerup', e => {
 
 /* ---------- 단추 ---------- */
 function thumb(b) { const i = el('i', b.id); i.style.backgroundPositionX = `calc(var(--s) * -${bodies.indexOf(b)})`; return i; }
-$('pick').append(...bodies.map(b => { const e = el('button'); e.dataset.id = b.id; e.dataset.cat = b.cat; e.append(thumb(b), b.name); return e; }), Object.assign(el('button', '', '사진 출처'), { id: 'credit' }));
+$('pick').append(...bodies.map(b => { const e = el('button'); e.dataset.id = b.id; e.dataset.cat = b.cat; e.append(thumb(b), b.name); return e; }), Object.assign(el('button', '', '앱 설치'), { id: 'install', hidden: true }), Object.assign(el('button', '', '사진 출처'), { id: 'credit' }));
 $('tabs').append(...['모두', ...Object.keys(CATS)].map(c => { const e = el('button', '', c); e.dataset.tab = c; if (CATS[c]) e.style.setProperty('--c', CATS[c][0]); return e; }));
 function setTab(c) {
   tab = c; document.querySelectorAll('#tabs button').forEach(e => { const on = e.dataset.tab === c; e.setAttribute('aria-pressed', on); if (on) e.scrollIntoView({ inline: 'center', block: 'nearest' }); });
-  document.querySelectorAll('#pick button').forEach(e => e.hidden = c !== '모두' && e.id !== 'credit' && e.dataset.cat !== c); $('pick').scrollLeft = 0;
+  document.querySelectorAll('#pick button').forEach(e => e.hidden = c !== '모두' && e.id !== 'credit' && e.id !== 'install' && e.dataset.cat !== c); $('pick').scrollLeft = 0;
 }
 $('tabs').onclick = e => { const c = e.target.closest('button')?.dataset.tab; if (!c) return; setTab(c); layoutLine(); home(1.8); note(lined ? rowNow()[1] : CATS[c] ? `${c}: ${CATS[c][1]}` : ''); };
 $('pick').onclick = $('links').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.id === 'credit') return;
+  if (b.id === 'credit' || b.id === 'install') return;
   if (b.dataset.id) return visit(by[b.dataset.id]);
   if (b.dataset.act === 'family') family(sel);
   if (b.dataset.act === 'veil') { sel.veil = 1 - sel.veil; b.textContent = sel.veil ? '구름 걷기' : '구름 덮기'; }
@@ -385,6 +385,14 @@ $('line').onclick = toggleLine;
 const setSpeed = v => { speed = v; document.querySelectorAll('#speed button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === v)); };
 $('speed').onclick = e => { const b = e.target.closest('button'); if (b) setSpeed(+b.dataset.v); };
 let nt; function note(s) { clearTimeout(nt); const h = $('hint'); h.hidden = !s; h.textContent = s; h.style.opacity = 1; if (s) nt = setTimeout(() => h.style.opacity = 0, 6500); }
+/* ---------- 앱 설치 ---------- */
+let offer = null; const standalone = matchMedia('(display-mode:standalone)').matches || navigator.standalone;
+const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+$('howtext').textContent = ios ? '사파리 아래의 공유 단추를 누르고 "홈 화면에 추가"를 고르면 앱처럼 설치돼요. 설치한 뒤에는 인터넷이 없어도 열려요.' : '주소창 오른쪽 위 메뉴에서 "앱 설치" 또는 "홈 화면에 추가"를 고르면 앱처럼 설치돼요. 설치한 뒤에는 인터넷이 없어도 열려요.';
+if (!standalone && location.protocol.startsWith('http')) $('install').hidden = false;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; });
+addEventListener('appinstalled', () => { $('install').hidden = true; offer = null; });
+$('install').onclick = async () => { if (offer) { offer.prompt(); await offer.userChoice.catch(() => {}); offer = null; } else $('about').showModal(); };
 $('credit').onclick = () => $('about').showModal(); $('about').onclick = e => { if (e.target === $('about') || e.target.closest('button')) $('about').close(); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('about').open) home(1.5); });
 

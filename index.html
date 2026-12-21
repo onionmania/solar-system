@@ -5,6 +5,14 @@
 <title>태양계 탐험</title>
 <meta name="claude:search" content="A 3D solar system simulator in Korean for young children. Pinch to zoom, drag to turn and tap a star, planet, dwarf planet, moon, asteroid or comet to fly to it, with category labels and read-aloud facts. Includes time controls and true-size line-ups. Realistic planet photos on a dark starry sky, like a small planetarium or orrery.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#02030a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="태양계">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <style>
 :root{color-scheme:dark;--ink:#f4f6ff;--soft:#b9c3e6;--panel:#141a38;--line:#2d3768;--hot:#ff8f5a;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
@@ -101,6 +109,7 @@ i.saturn::after{content:"";position:absolute;inset:30% -20%;border:calc(var(--s)
 #credit{flex:none;align-self:center;min-height:44px;padding:0 14px;font-size:14px;color:var(--soft)}
 #about{max-width:min(520px,calc(100vw - 32px));max-height:80vh;overflow:auto;padding:20px;border:1.5px solid var(--line);border-radius:24px;background:var(--panel);color:var(--ink);line-height:1.5;word-break:keep-all}
 #about::backdrop{background:#000a}
+#about h2#howto{margin-top:6px}
 #about h2{margin:0 0 8px;font-size:24px;font-weight:400}#about p{margin:0 0 10px;font-size:15px}#about a{color:#a9c7ff}
 #about button{min-height:44px;padding:0 20px;border-radius:22px;background:var(--ink);color:#0b1030}
 #pick [aria-pressed=true]{background:var(--ink);color:#0b1030}
@@ -128,11 +137,14 @@ i.saturn::after{content:"";position:absolute;inset:30% -20%;border:calc(var(--s)
   <p>위성, 왜소행성, 소행성, 혜성, 금성 구름: <a href="https://github.com/CelestiaProject/CelestiaContent">Celestia 프로젝트</a>. NASA, JPL, USGS, ESA 자료를 바탕으로 Askaniy Anpilogov, ItzImcool, AstroChara, cubicApocalypse, John van Vliet, Björn Jónsson, Paul Schenk, Philip Stooke 등이 만들었어요. 파일마다 CC0, CC BY, CC BY-SA, GPL 이용 조건이 달라요. 명왕성과 카론은 CC BY-NC-SA 3.0이라 상업적으로 쓸 수 없어요. 밝기와 색을 보기 좋게 바꿨어요.</p>
   <p>하우메아, 마케마케, 에리스는 가까이서 찍은 사진이 아직 없어서 상상한 모습이에요. 핼리 혜성에는 다른 혜성(67P)의 표면을 썼어요. 명왕성, 카론, 트리톤과 천왕성 위성들은 탐사선이 찍지 못한 곳을 비슷한 무늬로 채웠어요.</p>
   <p>전체 화면의 크기와 거리는 보기 좋게 줄였어요. 진짜 크기는 크기 대보기에서 볼 수 있어요. 위성이 도는 빠르기도 눈으로 볼 수 있게 늦췄고, 명왕성은 하트가 잘 보이게 세워 두었어요.</p>
+  <h2 id="howto">앱으로 설치하기</h2>
+  <p id="howtext"></p>
   <button>닫기</button>
 </dialog>
 
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
 <script>addEventListener('error',e=>{if(!window.ready&&(!e.target.tagName||e.target.tagName==='SCRIPT'))document.getElementById('msg').textContent='3D 화면을 열지 못했어요. 인터넷을 확인하고 다시 열어 주세요.'},true)</script>
 <script type="module" src="app.js"></script>
+<script>if("serviceWorker"in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}})</script>
 </body>
 </html>
