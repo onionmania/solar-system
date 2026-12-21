@@ -235,7 +235,7 @@ const chip = b => { const e = el('button', 'chip'); e.dataset.id = b.id; e.appen
 function select(b) {
   sel = b; hush();
   $('card').hidden = !b; const phone = W < 760;
-  $('speed').hidden = lined || !!b && phone; $('tabs').hidden = !!b && phone;
+  $('spd').hidden = lined; $('tabs').hidden = !!b && phone;
   document.querySelectorAll('#pick button').forEach(e => { const on = !!b && e.dataset.id === b.id; e.setAttribute('aria-pressed', on); if (on) e.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', inline: 'center', block: 'nearest' }); });
   if (b) {
     const [color, def] = CATS[b.cat];
@@ -280,7 +280,7 @@ function jump(day) { // 다른 날짜로 건너뛰기
   const a = comet.orbPos.clone(); days += .5; place(0); vel.copy(comet.orbPos).sub(a); place(0);
 }
 function measure() {
-  const top = Math.min(...['card', 'speed', 'tabs', 'pick'].filter(i => !$(i).hidden && !(i === 'card' && W >= 760)).map(i => $(i).getBoundingClientRect().top));
+  const top = Math.min(...['card', 'tabs', 'pick'].filter(i => !$(i).hidden && !(i === 'card' && W >= 760)).map(i => $(i).getBoundingClientRect().top));
   panelTop = top; offGoal = ((H - top) - (lined && !sel && portrait() ? 150 : 60)) / 2;
 }
 function resize() {
@@ -334,7 +334,7 @@ function tags() {
 }
 let shown = '';
 function date() {
-  const d = new Date(J2000 + days * 864e5), s = lined ? '' : `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
+  const d = new Date(J2000 + days * 864e5), s = lined ? '' : `${d.getFullYear() === new Date().getFullYear() ? '' : d.getFullYear() + '년 '}${d.getMonth() + 1}월 ${d.getDate()}일`;
   if (s === shown) return;
   const gap = Math.abs(d - Date.now()) / 864e5;
   $('day').textContent = shown = s; $('daynote').textContent = lined ? '' : gap < 1 ? '오늘 행성들의 자리' : '시간이 흐르는 중'; $('today').hidden = lined || gap < 60;
@@ -358,11 +358,16 @@ addEventListener('pointerup', e => {
 
 /* ---------- 단추 ---------- */
 function thumb(b) { const i = el('i', b.id); i.style.backgroundPositionX = `calc(var(--s) * -${bodies.indexOf(b)})`; return i; }
-$('pick').append(...bodies.map(b => { const e = el('button'); e.dataset.id = b.id; e.dataset.cat = b.cat; e.append(thumb(b), b.name); return e; }), Object.assign(el('button', '', '앱 설치'), { id: 'install', hidden: true }), Object.assign(el('button', '', '사진 출처'), { id: 'credit' }));
+const pickBtn = (b, moon) => { const e = el('button', moon ? 'moonb' : ''); e.dataset.id = b.id; e.dataset.cat = b.cat; e.append(thumb(b), b.name); return e; };
+$('pick').append(...bodies.filter(b => !b.isMoon).map(b => { // 위성은 주인 천체와 한 묶음으로
+  const kids = bodies.filter(m => m.parent === b.id); if (!kids.length) return pickBtn(b);
+  const g = el('div', 'grp'); g.dataset.owner = b.id; g.append(pickBtn(b), ...kids.map(k => pickBtn(k, true))); return g;
+}), Object.assign(el('button', '', '앱 설치'), { id: 'install', hidden: true }), Object.assign(el('button', '', '사진 출처'), { id: 'credit' }));
 $('tabs').append(...['모두', ...Object.keys(CATS)].map(c => { const e = el('button', '', c); e.dataset.tab = c; if (CATS[c]) e.style.setProperty('--c', CATS[c][0]); return e; }));
 function setTab(c) {
   tab = c; document.querySelectorAll('#tabs button').forEach(e => { const on = e.dataset.tab === c; e.setAttribute('aria-pressed', on); if (on) e.scrollIntoView({ inline: 'center', block: 'nearest' }); });
-  document.querySelectorAll('#pick button').forEach(e => e.hidden = c !== '모두' && e.id !== 'credit' && e.id !== 'install' && e.dataset.cat !== c); $('pick').scrollLeft = 0;
+  document.querySelectorAll('#pick button').forEach(e => e.hidden = !!e.dataset.id && c !== '모두' && e.dataset.cat !== c && !(c === '위성' && e.parentElement.dataset.owner === e.dataset.id)); // 위성 분류에서는 주인 천체를 머리로 보여 줌
+  document.querySelectorAll('.grp').forEach(g => { const n = [...g.children].filter(x => !x.hidden).length; g.hidden = !n; g.classList.toggle('solo', n < 2); }); $('pick').scrollLeft = 0;
 }
 $('tabs').onclick = e => { const c = e.target.closest('button')?.dataset.tab; if (!c) return; setTab(c); layoutLine(); home(1.8); note(lined ? rowNow()[1] : CATS[c] ? `${c}: ${CATS[c][1]}` : ''); };
 $('pick').onclick = $('links').onclick = e => {
@@ -382,8 +387,9 @@ function toggleLine() {
   select(null); layoutLine(); home(2.2); note(lined ? rowNow()[1] : '');
 }
 $('line').onclick = toggleLine;
-const setSpeed = v => { speed = v; document.querySelectorAll('#speed button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === v)); };
-$('speed').onclick = e => { const b = e.target.closest('button'); if (b) setSpeed(+b.dataset.v); };
+const SPEEDS = [[0, '멈춤'], [1, '천천히'], [5, '보통'], [40, '빨리']];
+const setSpeed = v => { speed = v; const i = Math.max(0, SPEEDS.findIndex(s => s[0] === v)); $('spd').dataset.lv = i; $('spdt').textContent = SPEEDS[i][1]; $('spd').setAttribute('aria-label', `시간 빠르기 ${SPEEDS[i][1]}. 누르면 바뀌어요`); };
+$('spd').onclick = () => setSpeed(SPEEDS[(SPEEDS.findIndex(s => s[0] === speed) + 1) % SPEEDS.length][0]);
 let nt; function note(s) { clearTimeout(nt); const h = $('hint'); h.hidden = !s; h.textContent = s; h.style.opacity = 1; if (s) nt = setTimeout(() => h.style.opacity = 0, 6500); }
 /* ---------- 앱 설치 ---------- */
 let offer = null; const standalone = matchMedia('(display-mode:standalone)').matches || navigator.standalone;

@@ -27,3 +27,7 @@
 - 태양, 행성, 달, 별하늘: [Solar System Scope](https://www.solarsystemscope.com/textures/), CC BY 4.0
 - 위성, 왜소행성, 소행성, 혜성, 금성 구름: [Celestia 프로젝트](https://github.com/CelestiaProject/CelestiaContent) (NASA, JPL, USGS, ESA 자료 기반, 파일마다 이용 조건이 달라요)
 - 명왕성과 카론은 CC BY-NC-SA 3.0이라 상업적 이용이 안 돼요.
+
+## 글꼴
+
+[Pretendard](https://github.com/orioncactus/pretendard) (SIL Open Font License 1.1)를 화면에 쓰는 글자만 골라 `lib/fonts/`에 내장했어요. 글을 많이 바꾼 뒤에는 `python3 tools-build-font.py 원본PretendardVariable.woff2`로 다시 만들고, `python3 tools-build-sw.py`도 실행하세요.
