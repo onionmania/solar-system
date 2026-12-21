@@ -53,6 +53,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #date span{font-size:15px;color:var(--soft)}
 .row{display:flex;gap:8px}
 .pill{min-height:46px;padding:0 15px;border-radius:23px;background:var(--panel);border:1.5px solid var(--line);white-space:nowrap}
+#srt{min-width:104px;display:flex;align-items:center;justify-content:center}#srt i{font-style:normal;margin-right:5px;color:var(--soft)}
 #spd{min-width:88px;display:flex;align-items:center;justify-content:center}
 #spd i{display:inline-flex;align-items:flex-end;gap:2px;height:14px;margin-right:6px}
 #spd s{width:3px;border-radius:1px;background:#566398}
@@ -63,13 +64,15 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #hint{position:fixed;left:50%;top:calc(74px + var(--st));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:9px 16px;border-radius:20px;background:var(--panel);text-align:center;word-break:keep-all;pointer-events:none;transition:opacity .6s;font-size:16px}
 #date{white-space:nowrap}
 @media(max-width:480px){#date b{font-size:17px}#date span{font-size:14px}.pill{padding:0 11px;font-size:15px}.row{gap:6px}}
-@media(max-width:380px){.pill{padding:0 9px;font-size:14px}.row{gap:5px}#spd{min-width:80px}#spd i{margin-right:4px}}
+.pill{flex:none}#date{min-width:0;overflow:hidden}
+@media(max-width:380px){.pill{padding:0 9px;font-size:14px}#srt i{display:none}.row{gap:5px}#spd{min-width:80px}#srt{min-width:92px}#spd i{margin-right:4px}}
 #today{pointer-events:auto;min-height:40px;margin-top:6px;padding:0 13px;border-radius:20px;background:var(--panel);border:1.5px solid var(--line);font-size:15px}
 </style>
 <div id="top">
   <div id="date"><b id="day"></b><span id="daynote">오늘 행성들의 자리</span><br><button id="today" hidden>오늘로</button></div>
   <div class="row">
     <button class="pill" id="spd" data-lv="1"><i><s></s><s></s><s></s></i><span id="spdt">천천히</span></button>
+    <button class="pill" id="srt" hidden><i>↕</i><span id="srtt">기본 순서</span></button>
     <button class="pill" id="home">전체 보기</button>
     <button class="pill" id="line" aria-pressed="false">크기 대보기</button>
   </div>
@@ -95,6 +98,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .chip i{--s:30px}
 #card p{margin:7px 0 10px;font-size:17px;line-height:1.45;word-break:keep-all;-webkit-user-select:text;user-select:text}
 #card dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+#phys{margin-top:8px!important;padding-top:8px;border-top:1px solid #ffffff1f}
+#phys .hot dd{color:#ffa77a}#phys .cold dd{color:#8fd3ff}#phys dd small{display:block;font-size:12px;color:var(--soft);margin-top:1px}
 #card dt{font-size:13px;color:var(--soft);line-height:1.3}
 #card dd{margin:2px 0 0;font-size:17px;line-height:1.25;word-break:keep-all}
 #say{min-height:44px;padding:0 13px;white-space:nowrap;border-radius:22px;background:var(--hot);color:#2a0d00}
@@ -135,7 +140,7 @@ i.saturn::after{content:"";position:absolute;inset:30% -20%;border:calc(var(--s)
     <header><h2 id="name"></h2><span id="cat"></span><u></u>
     <button id="close" aria-label="닫기"><svg viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15"/></svg></button></header>
     <div class="def"><span id="def"></span><button id="say" hidden>읽어 줘</button></div>
-    <p id="text"></p><dl id="facts"></dl>
+    <p id="text"></p><dl id="facts"></dl><dl id="phys"></dl>
     <div id="moons"></div><div id="links"></div>
   </section>
   <div id="tabs" role="group" aria-label="분류 고르기"></div>

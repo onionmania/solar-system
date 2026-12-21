@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { BODIES, CATS, FIRST, J2000, toScene } from './data.js';
+import { BODIES, CATS, FIRST, J2000, PHYS, toScene } from './data.js';
 import * as S from './shaders.js';
 
 const $ = id => document.getElementById(id), V3 = THREE.Vector3, RAD = Math.PI / 180;
@@ -159,8 +159,9 @@ const ROWS = {
 };
 const PLANETS = [['mercury', 'venus', 'earth', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'], '진짜 크기로 세웠어요. 태양은 너무 커서 끝만 보여요!'];
 const rowNow = () => ROWS[tab] || PLANETS;
+const SORTS = [['기본 순서', ''], ['작은 순', '작은 것부터 크기순으로 다시 세웠어요!'], ['큰 순', '큰 것부터 크기순으로 다시 세웠어요!']]; let sortMode = 0;
 function layoutLine() {
-  const v = portrait(), list = rowNow()[0].map(i => by[i]), sunny = rowNow() === PLANETS, big = Math.max(...list.map(b => b.real));
+  const v = portrait(), list = rowNow()[0].map(i => by[i]).sort((p, q) => sortMode === 1 ? p.real - q.real : sortMode === 2 ? q.real - p.real : 0), sunny = rowNow() === PLANETS, big = Math.max(...list.map(b => b.real));
   const gap = big * (sunny ? .15 : .12), slot = sunny ? 0 : big * (v ? .3 : .42), at = new Map(); let x = 0;
   for (const b of list) { const h = Math.max(b.real * (b.shape ? b.shape[0] : 1), slot); x += h; at.set(b, x); x += h + gap + (sunny && (b.id === 'saturn' || b.id === 'jupiter') ? (v ? 2 : 6) : 0); }
   const len = x - gap, mid = len / 2 - (sunny ? 2 : 0), t = Math.tan(LFOV * RAD / 2), free = Math.max(.35, 1 - ((v ? 150 : 90) + H - panelTop) / H);
@@ -235,13 +236,15 @@ const chip = b => { const e = el('button', 'chip'); e.dataset.id = b.id; e.appen
 function select(b) {
   sel = b; hush();
   $('card').hidden = !b; const phone = W < 760;
-  $('spd').hidden = lined; $('tabs').hidden = !!b && phone;
+  $('spd').hidden = lined; $('srt').hidden = !lined; $('tabs').hidden = !!b && phone;
   document.querySelectorAll('#pick button').forEach(e => { const on = !!b && e.dataset.id === b.id; e.setAttribute('aria-pressed', on); if (on) e.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', inline: 'center', block: 'nearest' }); });
   if (b) {
     const [color, def] = CATS[b.cat];
     $('name').textContent = b.name; $('text').textContent = b.glowing ? b.near : b.text;
     $('cat').textContent = b.cat; $('cat').style.background = color; $('def').textContent = b.sub ? `${b.sub} · ${def}` : def;
     $('facts').replaceChildren(...b.facts.map(([k, v]) => { const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); return d; }));
+    const P = PHYS[b.id];
+    $('phys').hidden = !P; $('phys').replaceChildren(...(P ? [['무게', P[0], P[1], ''], ...(P[2] ? [['최고 기온', ...P[2], 'hot'], ['최저 기온', ...P[3], 'cold']] : [])].map(([k, v, s, c]) => { const d = el('div', c); const dd = el('dd', '', v); if (s) dd.append(el('small', '', s)); d.append(el('dt', '', k), dd); return d; }) : []));
     // 위성으로 가는 단추, 어미 천체로 돌아가는 단추
     const kids = bodies.filter(m => m.parent === b.id), row = [];
     if (b.id === 'venus') row.push(act('veil', b.veil ? '구름 걷기' : '구름 덮기'));
@@ -380,10 +383,12 @@ $('pick').onclick = $('links').onclick = e => {
 };
 function today() { const s = sel; jump((Date.now() - J2000) / 864e5); setSpeed(1); s ? visit(s) : home(1.5); }
 $('today').onclick = today;
+$('srt').onclick = () => { sortMode = (sortMode + 1) % SORTS.length; $('srtt').textContent = SORTS[sortMode][0]; layoutLine(); note(SORTS[sortMode][1] || rowNow()[1]); };
 $('home').onclick = () => { if (lined) toggleLine(); else { setTab('모두'); home(2); } };
 $('close').onclick = () => home(2);
 function toggleLine() {
   lined = !lined; $('line').setAttribute('aria-pressed', lined); $('tags').classList.toggle('brief', lined && !portrait());
+  if (lined) { $('day').textContent = $('daynote').textContent = ''; shown = ''; $('today').hidden = true; }
   select(null); layoutLine(); home(2.2); note(lined ? rowNow()[1] : '');
 }
 $('line').onclick = toggleLine;
