@@ -457,11 +457,18 @@ renderer.setAnimationLoop(t => { if (window.hold) return; frame(Math.min(.05, Ma
 for (const b of solid) if (!tex[b.id]) await load(b.id).then(t => b.u.map.value = t, () => {}); // 작은 천체 사진은 차례로
 window.full = true;
 
-/* ---------- PC: 마우스로 끌어서 좌우로 넘기기 ---------- */
-for (const id of ['pick', 'tabs']) {
-  const box = $(id); let g = null, moved = false;
-  box.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button) return; g = { x: e.clientX, s: box.scrollLeft }; moved = false; });
-  addEventListener('pointermove', e => { if (!g) return; const dx = e.clientX - g.x; if (!moved && Math.abs(dx) < 5) return; moved = true; box.classList.add('drag'); box.scrollLeft = g.s - dx; });
-  addEventListener('pointerup', () => { if (g && moved) { const eat = e => { e.stopPropagation(); e.preventDefault(); }; box.addEventListener('click', eat, true); setTimeout(() => box.removeEventListener('click', eat, true), 60); setTimeout(() => box.classList.remove('drag'), 0); } g = null; });
-  box.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { box.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+/* ---------- PC: 마우스로 끌어서 좌우로 넘기기 (나중에 생기는 목록도 모두) ---------- */
+{
+  const LISTS = '#pick,#tabs,#links,.roll'; let g = null, slip = 0;
+  const glide = (box, v) => { cancelAnimationFrame(slip); if (calm) return; let t0 = performance.now(); const go = t => { const d = Math.min(40, t - t0); t0 = t; box.scrollLeft -= v * d; v *= Math.pow(.994, d); if (Math.abs(v) > .03 && box.isConnected) slip = requestAnimationFrame(go); }; slip = requestAnimationFrame(go); };
+  addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button) return; const box = e.target.closest?.(LISTS); if (!box) return; cancelAnimationFrame(slip); g = { box, x: e.clientX, s: box.scrollLeft, px: e.clientX, pt: performance.now(), v: 0, moved: false }; }, true);
+  addEventListener('pointermove', e => {
+    if (!g) return; if (!(e.buttons & 1)) return stop(); const dx = e.clientX - g.x; if (!g.moved && Math.abs(dx) < 5) return;
+    if (!g.moved) { g.moved = true; g.box.classList.add('drag'); g.box.scrollTo({ left: g.box.scrollLeft, behavior: 'instant' }); try { g.box.setPointerCapture(e.pointerId); } catch {} }
+    const now = performance.now(), dt = Math.max(1, now - g.pt); g.v = g.v * .6 + (e.clientX - g.px) / dt * .4; g.px = e.clientX; g.pt = now; g.box.scrollLeft = g.s - dx;
+  });
+  const stop = () => { if (!g) return; const { box, moved, v, pt } = g; g = null; if (!moved) return; box.classList.remove('drag'); if (performance.now() - pt < 80) glide(box, v);
+    const eat = e => { e.stopPropagation(); e.preventDefault(); }; addEventListener('click', eat, true); setTimeout(() => removeEventListener('click', eat, true), 60); }; // 끌고 나서 손을 뗄 때는 눌린 것으로 치지 않아요
+  addEventListener('pointerup', stop); addEventListener('pointercancel', stop); addEventListener('dragstart', e => { if (e.target.closest?.(LISTS)) e.preventDefault(); });
+  addEventListener('wheel', e => { const box = e.target.closest?.(LISTS); if (box && box.scrollWidth > box.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { cancelAnimationFrame(slip); box.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 }

@@ -134,22 +134,35 @@ export const ACTS = {
 
   /* ---------- 행성 속 ---------- */
   inside(x, arg) {
-    const T = x.THREE, ids = Object.keys(INSIDE), L = new T.Vector3(.35, .45, .85).normalize(); let parts = [], cur = 0, focus = 0, layers, open = 0;
+    const T = x.THREE, ids = Object.keys(INSIDE), L = new T.Vector3(.35, .45, .85).normalize(); let parts = [], cur = 0, focus = 0, layers;
     const CUT = { vertexShader: 'varying vec3 p,n;void main(){p=position;n=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 p,n;uniform vec3 c;uniform float hot,on,side,time,a,b,lit;
       float h(vec3 q){q=fract(q*.3183+.1);q*=17.;return fract(q.x*q.y*q.z*(q.x+q.y+q.z));}float N(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
       void main(){float r=length(p),k=N(p*7.+vec3(0.,time*.12*hot,0.))*.6+N(p*19.-vec3(time*.2*hot))*.4;float e=clamp((r-a)/max(b-a,.001),0.,1.);
-      vec3 q=c*(.78+.42*k)*mix(1.12,.86,e);q+=c*hot*.35*k;q*=side;q*=mix(1.,.45+.75*max(dot(normalize(n),normalize(vec3(.35,.5,.8))),0.),lit);q*=mix(.6,1.12,on);gl_FragColor=vec4(q,1.);\n#include <colorspace_fragment>\n}` };
-    const mat = (c, hot, side, a, b) => new T.ShaderMaterial({ ...CUT, side: T.DoubleSide, uniforms: { c: { value: new T.Color(c) }, hot: { value: hot }, on: { value: 1 }, side: { value: side }, time: { value: 0 }, a: { value: a }, b: { value: b }, lit: { value: 0 } } });
+      vec3 q=c*(.78+.42*k)*mix(1.12,.86,e);q+=c*hot*.35*k;q*=side;q*=mix(1.,.45+.75*max(dot(normalize(n),normalize(vec3(.35,.5,.8))),0.),lit);
+      float gr=dot(q,vec3(.3,.55,.15)); q=mix(vec3(gr)*.42+q*.1,q*1.15,on); // 안 고른 층은 회색으로 가라앉혀요
+      float d=lit>.5?min(p.z-abs(p.x),1.)*.707:min(r-a,b-r); if(lit<.5&&a<.001)d=b-r; float w=max(fwidth(d)*3.2,.02); // 고른 층의 테두리
+      q=mix(q,vec3(1.,.93,.45),on*(1.-smoothstep(w*.75,w,d))*(.8+.2*sin(time*5.)));gl_FragColor=vec4(q,1.);\n#include <colorspace_fragment>\n}` };
+    const mat = (c, hot, side, a, b) => new T.ShaderMaterial({ ...CUT, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: { c: { value: new T.Color(c) }, hot: { value: hot }, on: { value: 1 }, side: { value: side }, time: { value: 0 }, a: { value: a }, b: { value: b }, lit: { value: 0 } } });
     let holder, chips; const dots = x.el('div');
-    function build() { const id = ids[cur]; layers = INSIDE[id]; if (holder) { x.root.remove(holder); holder.traverse(q => { q.geometry?.dispose(); q.material?.dispose?.(); }); } holder = new T.Group(); x.root.add(holder); parts = layers.map(() => []); open = 0;
+    // 이름표와 이어 주는 줄
+    const over = (o, n) => { o.material.depthTest = false; o.material.transparent = true; o.renderOrder = n; x.root.add(o); return o; }, P0 = new T.Vector3(), P1 = new T.Vector3(), X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3();
+    const wire = over(new T.Mesh(new T.CylinderGeometry(.013, .013, 1, 8), new T.MeshBasicMaterial({ color: 0xffee73 })), 8), dot = over(new T.Mesh(new T.SphereGeometry(.055, 20, 14), new T.MeshBasicMaterial({ color: 0xffee73 })), 9), tag = x.mark('', P1, { big: true }); tag.e.classList.add('pin');
+    const aimAt = () => { const a = focus ? layers[focus - 1][1] : 0, b = layers[focus][1], m = (a + b), q = .75; focus ? P0.set(Math.cos(q) * .7071, Math.sin(q), Math.cos(q) * .7071).multiplyScalar(m) : P0.set(.12, .35, .93).normalize().multiplyScalar(b * 2); };
+    const follow = () => { x.cam.matrixWorld.extractBasis(X, Y, Z); P1.copy(X).multiplyScalar(1.3).addScaledVector(Y, 2.12).addScaledVector(Z, 1.2); dot.position.copy(P0); wire.position.copy(P0).add(P1).multiplyScalar(.5); X.copy(P1).sub(P0); wire.scale.y = X.length(); wire.quaternion.setFromUnitVectors(Y.set(0, 1, 0), X.normalize()); const seen = x.cam.position.z > .3; dot.visible = wire.visible = seen; };
+    // 그림에서 층을 콕 누르기
+    const ray = new T.Raycaster(), at = new T.Vector2(); let press = null;
+    const down = e => press = e.isPrimary ? [e.clientX, e.clientY, performance.now()] : null, up = e => { if (!press || Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 10 || performance.now() - press[2] > 500) return; const [w, h] = x.sizeNow(); ray.setFromCamera(at.set(e.clientX / w * 2 - 1, 1 - e.clientY / h * 2), x.cam); const hit = ray.intersectObjects(skins, false)[0]; if (hit) choose(hit.object.userData.layer); };
+    x.canvas.addEventListener('pointerdown', down); x.canvas.addEventListener('pointerup', up); let skins = [];
+    function build() { const id = ids[cur]; layers = INSIDE[id]; if (holder) { x.root.remove(holder); holder.traverse(q => { q.geometry?.dispose(); q.material?.dispose?.(); }); } holder = new T.Group(); x.root.add(holder); parts = layers.map(() => []); skins = []; const skin = (o, i) => { o.userData.layer = i; skins.push(o); };
       const S0 = 3 * Math.PI / 4, geo = new T.SphereGeometry(1, 128, 80, S0, 3 * Math.PI / 2);
-      if (id === 'sun') { const s = x.star(2); s.mesh.geometry.dispose(); s.mesh.geometry = geo; s.glow.material.uniforms.o.value = .5; s.glow.position.z = -.5; s.glow.renderOrder = -1; holder.add(s.g); } else { const p = x.planet(id, 2, { sun: L, geo }); if (x.by[id].face != null) p.axis.rotation.y = 0; holder.add(p.g); }
-      layers.forEach(([, r, c, hot], i) => { const a = i ? layers[i - 1][1] : 0; if (!i) { const m = mat(c, hot, 1, 0, r), b = new T.Mesh(new T.SphereGeometry(r * 2, 64, 48), m); m.uniforms.a.value = -9; m.uniforms.b.value = 99; m.uniforms.lit.value = 1; parts[0].push(m); holder.add(b); return; }
-        for (const [ph, sd] of [[S0, .98], [S0 + 3 * Math.PI / 2, .8]]) { const m = mat(c, hot, sd, a * 2, r * 2), f = new T.Mesh(new T.RingGeometry(a * 2, r * 1.999, 96, 1, -Math.PI / 2, Math.PI), m); f.rotation.y = Math.PI + ph; parts[i].push(m); holder.add(f); } });
+      if (id === 'sun') { const s = x.star(2); s.mesh.geometry.dispose(); s.mesh.geometry = geo; s.glow.material.uniforms.o.value = .5; s.glow.position.z = -.5; s.glow.renderOrder = -1; holder.add(s.g); skin(s.mesh, layers.length - 1); } else { const p = x.planet(id, 2, { sun: L, geo }); if (x.by[id].face != null) p.axis.rotation.y = 0; holder.add(p.g); skin(p.mesh, layers.length - 1); }
+      layers.forEach(([, r, c, hot], i) => { const a = i ? layers[i - 1][1] : 0; if (!i) { const m = mat(c, hot, 1, 0, r), b = new T.Mesh(new T.SphereGeometry(r * 2, 64, 48), m); m.uniforms.a.value = -9; m.uniforms.b.value = 99; m.uniforms.lit.value = 1; parts[0].push(m); holder.add(b); skin(b, 0); return; }
+        for (const [ph, sd] of [[S0, .84], [S0 + 3 * Math.PI / 2, .98]]) { const m = mat(c, hot, sd, a * 2, r * 2), f = new T.Mesh(new T.RingGeometry(a * 2, r === 1 ? 2.003 : r * 2, 80, 1, -Math.PI / 2, Math.PI), m); f.rotation.y = Math.PI + ph; parts[i].push(m); holder.add(f); skin(f, i); } });
       dots.replaceChildren(); chips = x.roll(layers.map(l => [l[0], l[2]]), i => { focus = i; tell(); }, 0, dots); focus = 0; tell(); x.layout(); }
-    const tell = () => { const l = layers[focus]; x.say(`${x.by[ids[cur]].name}: ${l[0]}`, l[4]); };
-    cur = Math.max(0, ids.indexOf(arg)); x.roll(ids.map(i => [x.by[i].name, i]), i => { cur = i; build(); }, cur); x.cap.low.append(dots); x.note('층을 눌러 보세요. 얇은 껍질은 잘 보이게 두껍게 그렸고, 색도 알아보기 쉽게 골랐어요.'); build(); x.frameOn(2.25, 2.25, [.22, .3, 1]); let t = 0;
-    return { tick(d) { t += d; parts.forEach((p, i) => p.forEach(m => { m.uniforms.time.value = t; m.uniforms.on.value += ((i === focus) - m.uniforms.on.value) * Math.min(1, d * 7); })); } };
+    const choose = i => { if (i === focus) return; x.hush(); focus = i; chips.set(i); tell(); };
+    const tell = () => { const l = layers[focus]; tag.e.textContent = l[0]; tag.e.style.borderColor = l[2]; aimAt(); x.say(`${x.by[ids[cur]].name}: ${l[0]}`, l[4]); };
+    cur = Math.max(0, ids.indexOf(arg)); x.roll(ids.map(i => [x.by[i].name, i]), i => { cur = i; build(); }, cur); x.cap.low.append(dots); x.note('그림의 층을 콕 눌러도 돼요. 얇은 껍질은 잘 보이게 두껍게 그렸고, 색도 알아보기 쉽게 골랐어요.'); build(); x.frameOn(2.35, 2.35, [-.12, .3, 1]); let t = 0;
+    return { end() { x.canvas.removeEventListener('pointerdown', down); x.canvas.removeEventListener('pointerup', up); }, tick(d) { t += d; follow(); parts.forEach((p, i) => p.forEach(m => { m.uniforms.time.value = t; m.uniforms.on.value += ((i === focus) - m.uniforms.on.value) * Math.min(1, d * 7); })); } };
   },
 
   /* ---------- 몸무게 재기 ---------- */

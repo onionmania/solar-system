@@ -120,7 +120,7 @@ i.saturn::after{content:"";position:absolute;inset:30% -20%;border:calc(var(--s)
 #tabs::before,#tabs::after{content:"";margin:auto}
 #tabs #mode{background:#0d1230;border:1.5px dashed #6a79c0;color:#cdd6ff;font-weight:700;padding:0 13px}
 #tabs #mode.real{background:#e9f0ff;color:#10142c;border:1.5px solid transparent}
-#pick,#tabs{cursor:grab}#pick.drag,#tabs.drag{cursor:grabbing;user-select:none}#pick.drag button,#tabs.drag button{pointer-events:none}
+@media(hover:hover){#pick,#tabs,#links,.roll,#pick button,#tabs button,#links button,.roll button{cursor:grab}}.drag,.drag button{cursor:grabbing!important}
 #tabs button{flex:none;min-height:44px;padding:0 14px;border-radius:22px;background:var(--panel);border:1.5px solid var(--line);color:var(--c,var(--ink));font-size:16px}
 #tabs [aria-pressed=true]{background:var(--c,var(--ink));color:#10142c;border-color:transparent}
 #credit{flex:none;align-self:center;min-height:44px;padding:0 14px;font-size:14px;color:var(--soft)}

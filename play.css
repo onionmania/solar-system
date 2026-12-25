@@ -81,3 +81,4 @@ body.playing #ui{display:block}
 body.playing #toast{left:12px;transform:translate(0,-14px) scale(.9)}body.playing #toast.on{transform:none}
 #toast svg{width:38px;height:38px}#toast small{display:block;font-size:13px;font-weight:600}#toast div{line-height:1.2}
 @media(max-width:480px){#toast{top:calc(66px + var(--st))}}
+#marks .pin{border:2.5px solid #fff;font-size:18px;font-weight:800;padding:5px 12px;border-radius:18px;background:#0b1030}
