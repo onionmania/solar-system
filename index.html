@@ -62,8 +62,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #spd[data-lv="1"] s:nth-child(-n+1),#spd[data-lv="2"] s:nth-child(-n+2),#spd[data-lv="3"] s{background:#fff}
 #spd[data-lv="0"]{color:var(--soft)}
 .pill[aria-pressed=true]{background:var(--ink);color:#0b1030;border-color:var(--ink)}
-#hint{position:fixed;left:50%;top:calc(74px + var(--st));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:9px 16px;border-radius:20px;background:var(--panel);text-align:center;word-break:keep-all;pointer-events:none;transition:opacity .6s;font-size:16px}
+#hint{position:fixed;left:50%;top:calc(116px + var(--st));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:9px 16px;border-radius:20px;background:var(--panel);text-align:center;word-break:keep-all;pointer-events:none;transition:opacity .6s;font-size:16px}
 #date{white-space:nowrap}
+#snd{position:fixed;right:12px;top:calc(64px + var(--st));width:44px;height:44px;padding:0;border-radius:50%;background:var(--panel);border:1.5px solid var(--line);font-size:19px;line-height:1}
 @media(max-width:480px){#date b{font-size:17px}#date span{font-size:14px}.pill{padding:0 11px;font-size:15px}.row{gap:6px}}
 .pill,.row{flex:none}#date{min-width:0;overflow:hidden}
 @media(max-width:480px){#top{padding-left:12px;padding-right:10px;gap:6px}#spd.long i{display:none}}
@@ -79,6 +80,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <button class="pill" id="line" aria-pressed="false">크기 대보기</button>
   </div>
 </div>
+<button id="snd"></button>
 <div id="hint" role="status" hidden></div>
 
 <style>

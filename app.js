@@ -1,3 +1,4 @@
+import { makeSound } from './audio.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { BODIES, CATS, FIRST, J2000, PHYS, REAL_AU, SPIN_H, toScene } from './data.js';
@@ -369,7 +370,7 @@ addEventListener('pointerup', e => {
   if (play.busy || !down || e.target !== cv || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10 || performance.now() - down.t > 500) return;
   const hit = bodies.map(b => { const q = px(b); q.s = Math.hypot(q.x - e.clientX, q.y - e.clientY) - q.r; if (b.on) q.s = Math.min(q.s, Math.abs(q.x - e.clientX) < 34 && e.clientY > q.y && e.clientY < q.y + q.r + 26 ? 6 : 99); return q; })
     .filter(h => h.z < 1 && (h.b.on || h.b.group.visible && h.r > 3) && h.s < (h.b.isMoon ? 14 : 24)).sort((a, b) => (a.s > 0) - (b.s > 0) || (a.s > 0 ? a.s - b.s : a.d - b.d))[0];
-  if (hit && hit.b !== sel) visit(hit.b);
+  if (hit && hit.b !== sel) { sound.hop(step(hit.b)); visit(hit.b); }
 });
 
 /* ---------- 단추 ---------- */
@@ -438,6 +439,14 @@ if (voice && window.SpeechSynthesisUtterance) {
   $('say').hidden = false;
   $('say').onclick = () => speak(`${sel.name}. ${sel.cat}. ${CATS[sel.cat][1]}. ${$('text').textContent}`);
 }
+
+/* ---------- 소리 ---------- */
+const sound = makeSound({ button: $('snd'), note, speaking: () => !!voice?.speaking });
+const step = b => Math.max(0, bodies.filter(x => !x.isMoon).indexOf(b.isMoon ? b.parentBody : b)) + (b.isMoon ? 2 : 0); // 태양에서 멀수록 높은 소리
+addEventListener('click', e => { // 아래 목록을 눌러 넘길 때 (마우스로 끌고 난 클릭은 여기까지 오지 않아요)
+  const k = e.target.closest?.('#pick button[data-id], #links button[data-id], .roll button'); if (!k) return;
+  sound.hop(k.dataset.id ? step(by[k.dataset.id]) : [...k.parentElement.children].indexOf(k));
+});
 
 /* ---------- 우주 놀이 ---------- */
 const au = (b, day = days) => { // 진짜 자리(AU)
