@@ -4,7 +4,7 @@
 쓴 글자 + 영문/숫자/기호 + 자주 쓰는 한글 2,350자가 들어가요."""
 import sys, subprocess
 src = sys.argv[1] if len(sys.argv) > 1 else '/tmp/PV.woff2'
-text = ''.join(open(f, encoding='utf-8').read() for f in ('index.html', 'app.js', 'data.js'))
+text = ''.join(open(f, encoding='utf-8').read() for f in ('index.html', 'app.js', 'data.js', 'play.js', 'play-data.js', 'acts.js'))
 ks = bytes(range(0xb0, 0xc9)) # KS X 1001 한글 영역
 chars = set(text) | {chr(c) for c in range(0x20, 0x7f)} | set('·…—–‘’“”→←↑↓×°′″')
 for a in range(0xb0, 0xc9):

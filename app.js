@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { BODIES, CATS, FIRST, J2000, PHYS, REAL_AU, SPIN_H, toScene } from './data.js';
 import * as S from './shaders.js';
+import { makePlay } from './play.js';
 
 const $ = id => document.getElementById(id), V3 = THREE.Vector3, RAD = Math.PI / 180;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -93,6 +94,7 @@ const by = {}, solid = [], bodies = BODIES.map((d, idx) => {
   if (d.ring) return b;
   solid.push(b); scene.add(b.group);
   const axis = b.axis = new THREE.Group(); axis.rotation.z = -(b.isMoon ? d.tilt ?? b.parentBody.tilt : d.tilt) * RAD; b.group.add(axis);
+  if (d.id === 'earth') axis.rotation.set(-d.tilt * RAD, 0, 0); // 지구 자전축은 진짜 방향으로: 6월에 북쪽이 해를 향해요
   b.frame = axis.rotation.clone();
   const geo = d.shape ? lump(d.shape) : d.r > .7 ? ball : small;
   if (d.id === 'sun') {
@@ -118,7 +120,7 @@ const by = {}, solid = [], bodies = BODIES.map((d, idx) => {
   }
   b.mesh = new THREE.Mesh(geo, b.mat); axis.add(b.mesh);
   if (d.orbit) { b.path = lineOf(256, (t, v) => v.set(Math.cos(t), 0, -Math.sin(t)).multiplyScalar(d.orbit), b.isMoon ? 0xb9c6de : 0x80a4ff); if (b.isMoon) b.path.rotation.copy(b.frame); }
-  if (d.el) b.path = lineOf(720, (t, v) => onEllipse(d.el, t, v), CATS[d.cat][0]);
+  if (d.el) b.path = lineOf(720, (t, v) => onEllipse(d.el, t, v), d.cat === '행성' ? 0x80a4ff : CATS[d.cat][0]);
   return b;
 });
 
@@ -195,7 +197,6 @@ function place(dt) {
       b.ang += real || b.id === 'moon' ? (real ? speed : Math.min(speed, 6)) * go * 360 / b.days : Math.sign(b.days) * Math.pow(speed, .6) * go * 36 / Math.sqrt(Math.abs(b.days));
       a = b.ang * RAD; b.orbPos.set(Math.cos(a) * b.orbit, 0, -Math.sin(a) * b.orbit).applyEuler(b.path.rotation).add(b.parentBody.orbPos);
     } else if (b.el) { a = kepler(b.el, days); if (b.comet) was.copy(b.orbPos); b.au = onEllipse(b.el, a, b.orbPos); if (b.comet) vel.copy(b.orbPos).sub(was); }
-    else if (b.orbit) { a = (b.L0 + 360 * days / b.days) * RAD; const o = D(REAL_AU[b.id]) ; b.orbPos.set(Math.cos(a) * o, 0, -Math.sin(a) * o); b.path.scale.setScalar(o / b.orbit); }
     b.linePos.lerp(b.lineGoal, k); b.lw += (+!!b.inLine - b.lw) * k;
     b.pos.copy(b.orbPos).lerp(b.linePos, b.inLine || b.lw > .05 ? mix : 0);
     b.rad = Math.max(1e-4, Math.exp(Math.log(b.r) * (1 - mix) + Math.log(b.real) * mix) * (1 - mix * (1 - b.lw)));
@@ -207,8 +208,8 @@ function place(dt) {
     if (b.path) {
       const u = b.path.material.uniforms; u.head.value = a / (Math.PI * 2) % 1 + 1;
       const near = b.isMoon ? 1 - THREE.MathUtils.smoothstep(camera.position.distanceTo(b.parentBody.pos), b.parentBody.r * 14, b.parentBody.r * 26 + 20) : 1;
-      const dim = b.isMoon ? .75 : b.el ? .5 : 1, pick = tab === '모두' || tab === b.cat ? 1 : .35;
-      u.o.value = (1 - mix) * near * dim * (b.el && tab === b.cat ? 2 : pick); b.path.visible = u.o.value > .01;
+      const dim = b.isMoon ? .75 : b.cat === '행성' ? 1 : .5, pick = tab === '모두' || tab === b.cat ? 1 : .35;
+      u.o.value = (1 - mix) * near * dim * (b.cat !== '행성' && b.el && tab === b.cat ? 2 : pick); b.path.visible = u.o.value > .01;
     }
   }
   const e = by.earth.u, v = by.venus; e.shift.value = (e.shift.value - (speed ? dt * .0012 : 0)) % 1; v.u.shift.value = (v.u.shift.value + (speed ? dt * .003 : 0)) % 1;
@@ -259,6 +260,7 @@ function select(b) {
     if (b.comet) row.push(act('comet', b.glowing ? '오늘로 돌아오기' : '2061년으로 가서 꼬리 보기'));
     if (b.parentBody && !lined) { const p = chip(b.parentBody); p.lastChild.textContent = `${b.parentBody.name}${b.parentBody.name === '지구' ? '로' : '으로'} 가기`; row.push(p); }
     if (kids.length && !lined) { if (kids.length > 1) row.push(act('family', '위성 모두 보기')); row.push(...kids.map(chip)); }
+    row.push(...play.chips(b).map(([k, t]) => act(k, t)));
     $('links').replaceChildren(...row); $('links').hidden = !row.length; $('links').scrollLeft = 0;
     $('moons').textContent = b.moons || ''; $('moons').hidden = !b.moons;
   }
@@ -268,7 +270,7 @@ const act = (k, t) => { const e = el('button', 'chip act', t); e.dataset.act = k
 function visit(b, time = 2.2) {
   if (tab !== '모두' && tab !== b.cat) setTab('모두');
   if (lined && !b.inLine) { lined = false; $('line').setAttribute('aria-pressed', false); }
-  select(b); $('hint').hidden = true;
+  select(b); $('hint').hidden = true; play.stamp(b.id);
   const free = Math.max(.4, Math.min(W, panelTop - 70) / Math.min(W, H)); // 카드에 가리지 않는 넓이
   const sun = b.orbPos.clone().negate().normalize();
   if (b.ring) { flyTo(b, b.pos.clone().normalize().applyAxisAngle(new V3(0, 1, 0), .9).setY(.42), b.zoom / free * (portrait() ? 1 : .8), time); return; }
@@ -303,6 +305,7 @@ function resize() {
 const last = new V3(), tmp = new V3(), Q = new THREE.Quaternion(), Q1 = new THREE.Quaternion();
 function frame(dt) {
   clock += dt;
+  if (play.busy) return play.frame(dt); // 우주 놀이 장면이 열려 있을 때는 그 장면만 그려요
   rm += (+real - rm) * Math.min(1, dt * 2.5); if (Math.abs(rm - +real) < .002) rm = +real;
   if (rm !== drawn) { drawn = rm; bendPaths(); belts[0].scale.set(D(2.7) / toScene(2.7), 1, D(2.7) / toScene(2.7)); belts[1].scale.set(D(40) / toScene(40), 1, D(40) / toScene(40)); }
   const goal = +lined; mix = calm ? goal : Math.abs(goal - mix) < .001 ? goal : mix + (goal - mix) * Math.min(1, dt * 3);
@@ -347,10 +350,10 @@ function tags() {
 }
 let shown = '';
 function date() {
-  const d = new Date(J2000 + days * 864e5), s = lined ? '' : `${d.getFullYear() === new Date().getFullYear() ? '' : d.getFullYear() + '년 '}${d.getMonth() + 1}월 ${d.getDate()}일`;
+  const d = new Date(J2000 + days * 864e5), y = d.getFullYear(), s = lined ? '' : `${y}.${d.getMonth() + 1}월 ${d.getDate()}일`;
   if (s === shown) return;
-  const gap = Math.abs(d - Date.now()) / 864e5;
-  $('day').textContent = shown = s; $('daynote').textContent = lined ? '' : gap < 1 ? '오늘 행성들의 자리' : '시간이 흐르는 중'; $('today').hidden = lined || gap < 60;
+  shown = s; const gap = Math.abs(d - Date.now()) / 864e5;
+  $('day').textContent = s.split('.')[1] || ''; $('daynote').textContent = lined ? '' : gap < 1 ? '오늘의 자리' : y !== new Date().getFullYear() ? `${y}년` : '시간이 흘러요'; $('today').hidden = lined || gap < 60;
 }
 
 /* ---------- 손가락 ---------- */
@@ -363,7 +366,7 @@ cv.addEventListener('pointerdown', e => {
 addEventListener('pointercancel', () => { fingers = 0; down = null; });
 addEventListener('pointerup', e => {
   fingers = Math.max(0, fingers - 1);
-  if (!down || e.target !== cv || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10 || performance.now() - down.t > 500) return;
+  if (play.busy || !down || e.target !== cv || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10 || performance.now() - down.t > 500) return;
   const hit = bodies.map(b => { const q = px(b); q.s = Math.hypot(q.x - e.clientX, q.y - e.clientY) - q.r; if (b.on) q.s = Math.min(q.s, Math.abs(q.x - e.clientX) < 34 && e.clientY > q.y && e.clientY < q.y + q.r + 26 ? 6 : 99); return q; })
     .filter(h => h.z < 1 && (h.b.on || h.b.group.visible && h.r > 3) && h.s < (h.b.isMoon ? 14 : 24)).sort((a, b) => (a.s > 0) - (b.s > 0) || (a.s > 0 ? a.s - b.s : a.d - b.d))[0];
   if (hit && hit.b !== sel) visit(hit.b);
@@ -378,7 +381,7 @@ $('pick').append(...bodies.filter(b => !b.isMoon).map(b => { // 위성은 주인
 }), Object.assign(el('button', '', '앱 설치'), { id: 'install', hidden: true }), Object.assign(el('button', '', '사진 출처'), { id: 'credit' }));
 $('tabs').append(...['모두', ...Object.keys(CATS)].map(c => { const e = el('button', '', c); e.dataset.tab = c; if (CATS[c]) e.style.setProperty('--c', CATS[c][0]); return e; }));
 function setTab(c) {
-  tab = c; document.querySelectorAll('#tabs button').forEach(e => { const on = e.dataset.tab === c; e.setAttribute('aria-pressed', on); if (on) e.scrollIntoView({ inline: 'center', block: 'nearest' }); });
+  tab = c; document.querySelectorAll('#tabs button').forEach(e => { const on = e.dataset.tab === c; e.setAttribute('aria-pressed', on); if (on) c === '모두' ? $('tabs').scrollLeft = 0 : e.scrollIntoView({ inline: 'center', block: 'nearest' }); });
   document.querySelectorAll('#pick button').forEach(e => e.hidden = !!e.dataset.id && c !== '모두' && e.dataset.cat !== c && !(c === '위성' && e.parentElement.dataset.owner === e.dataset.id)); // 위성 분류에서는 주인 천체를 머리로 보여 줌
   document.querySelectorAll('.grp').forEach(g => { const n = [...g.children].filter(x => !x.hidden).length; g.hidden = !n; g.classList.toggle('solo', n < 2); }); $('pick').scrollLeft = 0;
 }
@@ -388,6 +391,7 @@ $('pick').onclick = $('links').onclick = e => {
   if (b.id === 'credit' || b.id === 'install') return;
   if (b.dataset.id) return visit(by[b.dataset.id]);
   if (b.dataset.act === 'family') family(sel);
+  if (b.dataset.act?.startsWith('play:')) return play.start(b.dataset.act.slice(5), sel.id);
   if (b.dataset.act === 'veil') { sel.veil = 1 - sel.veil; b.textContent = sel.veil ? '구름 걷기' : '구름 덮기'; }
   if (b.dataset.act === 'comet') { if (comet.glowing) today(); else { setSpeed(1); jump(comet.jump); visit(comet, 2.6); } }
 };
@@ -405,7 +409,7 @@ $('line').onclick = toggleLine;
 const SPEEDS_EASY = [[0, '멈춤'], [1, '천천히'], [5, '보통'], [40, '빨리']];
 const SPEEDS_REAL = [[0, '멈춤'], [1 / 86400, '실제 시간'], [1 / 24, '1초=1시간'], [1, '1초=하루'], [30, '1초=한 달']];
 const SPEEDS = () => real ? SPEEDS_REAL : SPEEDS_EASY;
-const setSpeed = v => { speed = v; const L = SPEEDS(), i = Math.max(0, L.findIndex(s => s[0] === v)); $('spd').dataset.lv = Math.min(3, i); $('spdt').textContent = L[i][1]; $('spd').setAttribute('aria-label', `시간 빠르기 ${L[i][1]}. 누르면 바뀌어요`); };
+const setSpeed = v => { speed = v; const L = SPEEDS(), i = Math.max(0, L.findIndex(s => s[0] === v)); $('spd').dataset.lv = Math.min(3, i); $('spdt').textContent = L[i][1]; $('spd').classList.toggle('long', real); $('spd').setAttribute('aria-label', `시간 빠르기 ${L[i][1]}. 누르면 바뀌어요`); };
 $('spd').onclick = () => { const L = SPEEDS(); setSpeed(L[(Math.max(0, L.findIndex(s => s[0] === speed)) + 1) % L.length][0]); };
 const MODES = [['🔭', '보기 좋게'], ['📏', '진짜 그대로']];
 $('mode').onclick = () => {
@@ -424,20 +428,29 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; })
 addEventListener('appinstalled', () => { $('install').hidden = true; offer = null; });
 $('install').onclick = async () => { if (offer) { offer.prompt(); await offer.userChoice.catch(() => {}); offer = null; } else $('about').showModal(); };
 $('credit').onclick = () => $('about').showModal(); $('about').onclick = e => { if (e.target === $('about') || e.target.closest('button')) $('about').close(); };
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('about').open) home(1.5); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('about').open && !play.open) home(1.5); });
 
 /* ---------- 읽어 주기 ---------- */
 const voice = window.speechSynthesis;
 function hush() { try { voice?.cancel(); } catch {} }
+function speak(s) { if (!voice || !window.SpeechSynthesisUtterance) return; hush(); const u = new SpeechSynthesisUtterance(s); u.lang = 'ko-KR'; u.rate = .92; u.pitch = 1.1; const k = voice.getVoices().find(v => v.lang.replace('_', '-').startsWith('ko')); if (k) u.voice = k; voice.speak(u); }
 if (voice && window.SpeechSynthesisUtterance) {
   $('say').hidden = false;
-  $('say').onclick = () => { hush(); const u = new SpeechSynthesisUtterance(`${sel.name}. ${sel.cat}. ${CATS[sel.cat][1]}. ${$('text').textContent}`); u.lang = 'ko-KR'; u.rate = .92; u.pitch = 1.1; const k = voice.getVoices().find(v => v.lang.replace('_', '-').startsWith('ko')); if (k) u.voice = k; voice.speak(u); };
+  $('say').onclick = () => speak(`${sel.name}. ${sel.cat}. ${CATS[sel.cat][1]}. ${$('text').textContent}`);
 }
+
+/* ---------- 우주 놀이 ---------- */
+const au = (b, day = days) => { // 진짜 자리(AU)
+  if (b.id === 'sun') return new V3(); if (b.isMoon) return au(b.parentBody, day);
+  const keep = rm, v = new V3(); rm = 1; onEllipse(b.el, kepler(b.el, day), v); rm = keep; return v.divideScalar(RK);
+};
+const play = makePlay({ THREE, S, OrbitControls, renderer, canvas: cv, sky, scene, controls, tex, by, bodies, thumb, speak, hush, calm, visit, au, day: () => (Date.now() - J2000) / 864e5, voice: !!(voice && window.SpeechSynthesisUtterance),
+  size: () => [W, H], back: () => { resize(); limits(); } });
 
 /* ---------- 시작 ---------- */
 setTab('모두'); setSpeed(1); addEventListener('resize', resize); resize(); off = offGoal; place(0);
 camera.position.set(60, 170, 260); home(3.2); note('한 손가락으로 돌리고, 두 손가락으로 크게 작게! 궁금한 별을 콕 눌러 봐요');
-window.ready = true; window.space = { frame, by, visit: i => visit(by[i]), family: i => family(by[i]), tab: c => document.querySelector(`[data-tab="${c}"]`).click(), toggleLine };
+window.ready = true; window.space = { play, au, frame, by, visit: i => visit(by[i]), family: i => family(by[i]), tab: c => document.querySelector(`[data-tab="${c}"]`).click(), toggleLine };
 $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 800);
 let t0 = performance.now();
 renderer.setAnimationLoop(t => { if (window.hold) return; frame(Math.min(.05, Math.max(0, (t - t0) / 1000))); t0 = t; });

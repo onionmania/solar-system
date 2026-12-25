@@ -13,6 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="play.css">
 <link rel="preload" href="lib/fonts/Pretendard-subset.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 :root{color-scheme:dark;--ink:#f4f6ff;--soft:#b9c3e6;--panel:#141a38;--line:#2d3768;--hot:#ff8f5a;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
@@ -64,12 +65,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #hint{position:fixed;left:50%;top:calc(74px + var(--st));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:9px 16px;border-radius:20px;background:var(--panel);text-align:center;word-break:keep-all;pointer-events:none;transition:opacity .6s;font-size:16px}
 #date{white-space:nowrap}
 @media(max-width:480px){#date b{font-size:17px}#date span{font-size:14px}.pill{padding:0 11px;font-size:15px}.row{gap:6px}}
-.pill{flex:none}#date{min-width:0;overflow:hidden}
-@media(max-width:380px){.pill{padding:0 9px;font-size:14px}#srt i{display:none}.row{gap:5px}#spd{min-width:80px}#srt{min-width:92px}#spd i{margin-right:4px}}
+.pill,.row{flex:none}#date{min-width:0;overflow:hidden}
+@media(max-width:480px){#top{padding-left:12px;padding-right:10px;gap:6px}#spd.long i{display:none}}
+@media(max-width:380px){.pill{padding:0 9px;font-size:14px}#srt i{display:none}.row{gap:5px}#spd{min-width:80px}#srt{min-width:92px}#spd i{margin-right:4px}#date b{font-size:16px}#date span{font-size:13px}}
 #today{pointer-events:auto;min-height:40px;margin-top:6px;padding:0 13px;border-radius:20px;background:var(--panel);border:1.5px solid var(--line);font-size:15px}
 </style>
 <div id="top">
-  <div id="date"><b id="day"></b><span id="daynote">오늘 행성들의 자리</span><br><button id="today" hidden>오늘로</button></div>
+  <div id="date"><b id="day"></b><span id="daynote">오늘의 자리</span><br><button id="today" hidden>오늘로</button></div>
   <div class="row">
     <button class="pill" id="spd" data-lv="1"><i><s></s><s></s><s></s></i><span id="spdt">천천히</span></button>
     <button class="pill" id="srt" hidden><i>↕</i><span id="srtt">기본 순서</span></button>
@@ -146,7 +148,7 @@ i.saturn::after{content:"";position:absolute;inset:30% -20%;border:calc(var(--s)
     <p id="text"></p><dl id="facts"></dl><dl id="phys"></dl>
     <div id="moons"></div><div id="links"></div>
   </section>
-  <div id="tabs" role="group" aria-label="분류 고르기"><button id="mode" aria-label="보기 방식 바꾸기: 보기 좋게 또는 진짜 그대로"><span id="modei">🔭</span> <span id="modet">보기 좋게</span></button></div>
+  <div id="tabs" role="group" aria-label="분류 고르기"><button id="play">우주 놀이</button><button id="mode" aria-label="보기 방식 바꾸기: 보기 좋게 또는 진짜 그대로"><span id="modei">🔭</span> <span id="modet">보기 좋게</span></button></div>
   <nav id="pick" aria-label="천체 고르기"></nav>
 </div>
 <dialog id="about" aria-label="사진 출처와 도움말">
@@ -154,7 +156,7 @@ i.saturn::after{content:"";position:absolute;inset:30% -20%;border:calc(var(--s)
   <p>태양, 여덟 행성, 달, 별하늘: <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a>, CC BY 4.0. 크기를 줄여 썼어요.</p>
   <p>위성, 왜소행성, 소행성, 혜성, 금성 구름: <a href="https://github.com/CelestiaProject/CelestiaContent">Celestia 프로젝트</a>. NASA, JPL, USGS, ESA 자료를 바탕으로 Askaniy Anpilogov, ItzImcool, AstroChara, cubicApocalypse, John van Vliet, Björn Jónsson, Paul Schenk, Philip Stooke 등이 만들었어요. 파일마다 CC0, CC BY, CC BY-SA, GPL 이용 조건이 달라요. 명왕성과 카론은 CC BY-NC-SA 3.0이라 상업적으로 쓸 수 없어요. 밝기와 색을 보기 좋게 바꿨어요.</p>
   <p>하우메아, 마케마케, 에리스는 가까이서 찍은 사진이 아직 없어서 상상한 모습이에요. 핼리 혜성에는 다른 혜성(67P)의 표면을 썼어요. 명왕성, 카론, 트리톤과 천왕성 위성들은 탐사선이 찍지 못한 곳을 비슷한 무늬로 채웠어요.</p>
-  <p>전체 화면의 크기와 거리는 보기 좋게 줄였어요. 진짜 크기는 크기 대보기에서 볼 수 있어요. 위성이 도는 빠르기도 눈으로 볼 수 있게 늦췄고, 명왕성은 하트가 잘 보이게 세워 두었어요.</p>
+  <p>전체 화면의 크기와 거리는 보기 좋게 줄였어요. 진짜 크기는 크기 대보기에서 볼 수 있어요. 위성이 도는 빠르기도 눈으로 볼 수 있게 늦췄어요. "진짜 그대로"에서는 행성 거리와 도는 빠르기가 진짜예요. 위성까지의 거리는 어디서나 화면용이고, 명왕성은 하트가 잘 보이게 세워 두었어요.</p>
   <h2 id="howto">앱으로 설치하기</h2>
   <p id="howtext"></p>
   <button>닫기</button>
