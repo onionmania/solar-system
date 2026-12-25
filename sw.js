@@ -1,5 +1,5 @@
 // 오프라인에서도 열리게 하는 서비스 워커. 목록과 버전은 tools-build-sw.py 가 채웁니다.
-const VERSION = '2d306808f2';
+const VERSION = '80b3843462';
 const FILES = ["./", "acts.js", "app.js", "data.js", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "index.html", "lib/addons/controls/OrbitControls.js", "lib/fonts/Pretendard-OFL.txt", "lib/fonts/Pretendard-subset.woff2", "lib/three.LICENSE", "lib/three.module.min.js", "manifest.webmanifest", "models.js", "play-data.js", "play.css", "play.js", "shaders.js", "tex/callisto.jpg", "tex/ceres.jpg", "tex/charon.jpg", "tex/clouds.jpg", "tex/deimos.jpg", "tex/earth.jpg", "tex/enceladus.jpg", "tex/eris.jpg", "tex/europa.jpg", "tex/ganymede.jpg", "tex/halley.jpg", "tex/haumea.jpg", "tex/iapetus.jpg", "tex/io.jpg", "tex/jupiter.jpg", "tex/makemake.jpg", "tex/mars.jpg", "tex/mercury.jpg", "tex/mimas.jpg", "tex/miranda.jpg", "tex/moon.jpg", "tex/neptune.jpg", "tex/night.jpg", "tex/oberon.jpg", "tex/phobos.jpg", "tex/pluto.jpg", "tex/rhea.jpg", "tex/ring.png", "tex/saturn.jpg", "tex/stars.jpg", "tex/sun.jpg", "tex/thumbs.png", "tex/titan.jpg", "tex/titania.jpg", "tex/triton.jpg", "tex/uranus.jpg", "tex/venus.jpg", "tex/venusair.jpg", "tex/vesta.jpg", "tools-build-font.py", "tools-thumbs-lumpy.py"];
 const CACHE = 'solar-' + VERSION;
 

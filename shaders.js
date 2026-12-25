@@ -1,7 +1,7 @@
 const VERT = `
 varying vec2 vUv; varying vec3 vN, vP;
 void main(){ vUv=uv; vN=normalize(mat3(modelMatrix)*normal); vec4 p=modelMatrix*vec4(position,1.); vP=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }`;
-const NOISE = `
+export const NOISE = `
 float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
  return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),
@@ -102,5 +102,15 @@ void main(){ float a=pow(1.-q.x,1.7)*exp(-q.y*q.y*3.5)*smoothstep(1.,.7,abs(q.y)
 }`};
 export const coma = { vertexShader:`uniform float size; varying vec2 q; void main(){ q=position.xy; vec4 p=viewMatrix*modelMatrix*vec4(0.,0.,0.,1.); p.xy+=q*size; gl_Position=projectionMatrix*p; }`, fragmentShader:`
 varying vec2 q; uniform float o; void main(){ float r=length(q); if(r>1.) discard; gl_FragColor=vec4(.62,1.,.9,(exp(-r*7.)+.25*exp(-r*2.5))*(1.-r)*o);
+  #include <colorspace_fragment>
+}`};
+
+// 여러 색 항성: c0 어두운 무늬, c1 바탕, c2 밝은 무늬. 거대한 별일수록 무늬(가스 덩어리)가 크고 모양이 살짝 울퉁불퉁해요
+export const giant = { vertexShader:`uniform float lump,time; varying vec3 vN,vP,vO; ${NOISE}
+void main(){ vO=normalize(position); vec3 p=position*(1.+lump*(fbm(vO*1.7+vec3(time*.03))-.5)); vec4 w=modelMatrix*vec4(p,1.); vP=w.xyz; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }`, fragmentShader:`
+uniform vec3 c0,c1,c2; uniform float time,cell,dim; varying vec3 vN,vP,vO; ${NOISE}
+void main(){ float a=fbm(vO*cell+vec3(0.,time*.05,time*.04)), b=fbm(vO*cell*3.1+a*2.5-vec3(time*.06)), k=a*.62+b*.38;
+  vec3 c=mix(mix(c0,c1,smoothstep(.3,.47,k)),c2,smoothstep(.48,.68,k)); float m=max(dot(normalize(vN),normalize(cameraPosition-vP)),0.);
+  c*=mix(.5,1.08,pow(m,.55)); c+=c1*pow(1.-m,3.)*.6; gl_FragColor=vec4(c*dim,1.);
   #include <colorspace_fragment>
 }`};

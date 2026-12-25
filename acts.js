@@ -1,5 +1,5 @@
 // 우주 놀이의 3D 장면들. 각 함수는 장면을 만들고 { tick(dt), end() } 를 돌려줘요. 햇빛은 따로 말이 없으면 +x 에서 와요.
-import { INSIDE, GRAV, GRAV_TEXT, PROBES, RIDES, PLACES } from './play-data.js';
+import { INSIDE, GRAV, GRAV_TEXT, PROBES, RIDES, PLACES, STARS } from './play-data.js';
 import { makeModels } from './models.js';
 
 const RAD = Math.PI / 180, mixn = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -163,6 +163,44 @@ export const ACTS = {
     const tell = () => { const l = layers[focus]; tag.e.textContent = l[0]; tag.e.style.borderColor = l[2]; aimAt(); x.say(`${x.by[ids[cur]].name}: ${l[0]}`, l[4]); };
     cur = Math.max(0, ids.indexOf(arg)); x.roll(ids.map(i => [x.by[i].name, i]), i => { cur = i; build(); }, cur); x.cap.low.append(dots); x.note('그림의 층을 콕 눌러도 돼요. 얇은 껍질은 잘 보이게 두껍게 그렸고, 색도 알아보기 쉽게 골랐어요.'); build(); x.frameOn(2.35, 2.35, [-.12, .3, 1]); let t = 0;
     return { end() { x.canvas.removeEventListener('pointerdown', down); x.canvas.removeEventListener('pointerup', up); }, tick(d) { t += d; follow(); parts.forEach((p, i) => p.forEach(m => { m.uniforms.time.value = t; m.uniforms.on.value += ((i === focus) - m.uniforms.on.value) * Math.min(1, d * 7); })); } };
+  },
+
+  /* ---------- 별 크기 대보기 ---------- */
+  stars(x) {
+    const T = x.THREE, S = x.S, V = c => new T.Vector3(...c), AUR = 215.03, GAP = .12;
+    const HUE = { red: [[.3, .02, .005], [.9, .17, .025], [1, .58, .2], '#ff5a2a'], orange: [[.55, .12, .01], [1, .4, .07], [1, .78, .36], '#ff9a3d'], yellow: [[.85, .55, .16], [1, .84, .46], [1, .97, .8], '#ffe08a'], white: [[.5, .64, .95], [.8, .88, 1], [1, 1, 1], '#e4edff'], blue: [[.2, .4, 1], [.48, .7, 1], [.9, .96, 1], '#7fb2ff'], sun: [0, 0, 0, '#ffc93c'] };
+    const GLOW = S.corona.fragmentShader.replace('uniform float time,k,o;', 'uniform float time,k,o; uniform vec3 g1,g2;').replace('mix(vec3(1.,.32,.06),vec3(1.,.72,.36),', 'mix(g1,g2,');
+    const list = STARS.map(([id, name, R, K, far, hue, text]) => { const o = x.star(1), h = HUE[hue]; if (hue !== 'sun') { o.mesh.geometry.dispose(); o.mesh.geometry = new T.SphereGeometry(1, 96, 64); o.mesh.material.dispose(); const big = R > 500; o.mesh.material = new T.ShaderMaterial({ ...S.giant, uniforms: { time: { value: 0 }, dim: { value: 1 }, c0: { value: V(h[0]) }, c1: { value: V(h[1]) }, c2: { value: V(h[2]) }, cell: { value: big ? 2.6 : R > 20 ? 4.5 : 8 }, lump: { value: big ? .1 : 0 } } }); const u = o.glow.material.uniforms; o.glow.material.dispose(); o.glow.material = new T.ShaderMaterial({ ...S.corona, fragmentShader: GLOW, transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { ...u, g1: { value: V(h[1]) }, g2: { value: V(h[2]) } } }); }
+      x.root.add(o.g); return { id, name, R, K, far, text, hue, o, m: x.mark(name, o.g.position, { r: 1 }) }; });
+    // 태양에게는 지구를 옆에 세워 줘요
+    const earth = x.planet('earth', 1, { sun: new T.Vector3(-.4, .4, .8).normalize() }), em = x.mark('지구', earth.g.position, { r: 1 }); x.root.add(earth.g);
+    let q = 0; list.forEach((s, i) => { if (i) q += list[i - 1].R + s.R + GAP * s.R; s.line = q; });
+    // 태양 자리에 놓을 때 쓰는 행성 길
+    const WAY = [['수성', .387, 200, 0xb9b4ae], ['금성', .723, 335, 0xf0cf8a], ['지구', 1, 212, 0x62a8ff], ['화성', 1.524, 274, 0xff7a4a], ['목성', 5.203, 246, 0xe0b48a], ['토성', 9.537, 285, 0xf0dc9c], ['천왕성', 19.19, 215, 0x9fe6ee]].map(([name, au, deg, c]) => { const l = x.line(circle(T, 1), 0xffffff, .8), d = new T.Mesh(new T.SphereGeometry(.055, 18, 12), new T.MeshBasicMaterial({ color: c, transparent: true, depthTest: false })); l.material.depthTest = false; l.renderOrder = 5; d.renderOrder = 6; x.root.add(l, d); return { name, R: au * AUR, a: deg * RAD, l, d, m: x.mark(name, d.position, { dy: 17 }) }; });
+    let mode = 0, cur = 1, L = 0, C = 0, go = null; const at = { sel: 0, ref: 0 };
+    const goal = () => { const s = list[cur]; if (mode === 0) { const pv = list[cur - 1], a = pv ? pv.line - pv.R : s.line - s.R, b = s.line + s.R; return [Math.log((b - a) / 2), (a + b) / 2]; } if (mode === 1) { const rr = s.id === 'sun' ? .00916 : 1, w = s.R * (2 + GAP) + 2 * rr; at.ref = -(s.R * (1 + GAP) + rr); return [Math.log(w / 2 * 1.12), s.R - w / 2 - s.R * .06]; } const w = WAY.find(w => w.R > s.R * 1.12 && w.name >= '' && w.R >= 1.5 * AUR); return [Math.log(w.R * 1.12), 0]; };
+    const move = (from, secs) => { const [l, c] = goal(); if (from) [L, C] = from; go = { l0: L, c0: C, l, c, t: 0, s: secs ?? clamp(.7 + Math.abs(l - L) * .42, .7, 3.6) }; if (x.calm) go.s = .01; };
+    const times = R => R >= 100 ? Math.round(R / 10) * 10 : R >= 10 ? Math.round(R) : R < 1 ? R.toFixed(2) : R.toFixed(1), J = (n, a, b) => /8$/.test(n) ? n + a : josa(n, a, b);
+    const facts = x.el('dl');
+    function tell() { const s = list[cur]; next.textContent = cur < list.length - 1 ? '더 큰 별 보기' : '처음부터 다시';
+      facts.replaceChildren(...[['태양의 몇 배?', s.id === 'sun' ? '기준' : s.R < 1 ? '7분의 1쯤' : `${times(s.R).toLocaleString('ko')}배쯤`], ['겉면 온도', `약 ${(Math.round((s.K - 273) / 100) * 100).toLocaleString('ko')}℃`], ['빛으로 가면', s.far]].map(([k, v]) => { const d = x.el('div'); d.append(x.el('dt', '', k), x.el('dd', '', v)); return d; }));
+      if (mode === 0) x.say(s.name, s.text);
+      else if (mode === 1) x.say(s.id === 'sun' ? '태양과 지구' : `${s.name} 옆에 태양`, s.id === 'sun' ? '왼쪽의 작은 점이 지구예요. 태양은 지구보다 109배나 커요!' : s.R < 1 ? '이번에는 태양이 더 커요! 별 중에는 태양보다 작은 별이 아주 많아요.' : s.R < 10 ? `${J(s.name, '은', '는')} 태양보다 조금 더 커요. 태양과 비슷한 친구 별이에요.` : s.R < 100 ? `태양이 콩알만 해졌어요! ${J(s.name, '은', '는')} 태양을 ${times(s.R)}개나 나란히 세워야 해요.` : `태양이 점이 되었어요! ${J(s.name, '은', '는')} 태양을 ${times(s.R).toLocaleString('ko')}개나 나란히 세워야 할 만큼 커요.`);
+      else { const eat = WAY.filter(w => w.R < s.R).map(w => w.name), lum = s.R ** 2 * (s.K / 5772) ** 4; x.say(s.id === 'sun' ? '태양 자리' : `태양 자리에 ${J(s.name, '이', '가')} 있다면?`, s.id === 'sun' ? '여기가 진짜 태양 자리예요. 지구는 덥지도 춥지도 않은 딱 좋은 곳에 있어요.' : eat.length ? `${eat.join(', ')}${josa(eat.at(-1), '이', '가').slice(-1)} 별 속에 쏙 들어가 버려요! 하지만 아주 멀리 있으니까 걱정하지 않아도 돼요.` : lum < .3 ? '별이 작고 어두워서 지구가 꽁꽁 얼어붙을 거예요.' : '행성을 삼키지는 않지만, 너무 밝고 뜨거워서 지구에서 살 수 없을 거예요.'); }
+      x.layout(); }
+    const pick = (i, tap) => { const old = cur; cur = i; if (tap) chips.set(i); tell(); if (mode === 1) { const s = list[cur], rr = s.id === 'sun' ? .00916 : 1; goal(); move(s.R < 1 ? null : [Math.log(rr * 1.6), at.ref]); } else move(); };
+    x.seg(['줄 세우기', '태양 옆에', '태양 자리에'], i => { mode = i; x.frameOn(2.12, i === 2 ? 1.62 : 2.12, i === 2 ? [0, .62, 1] : [0, .05, 1]); tell(); if (i === 1) pick(cur); else { const g = goal(); L = g[0] - .5; C = g[1]; move(); } });
+    const chips = x.roll(list.map(s => [s.name, HUE[s.hue][3]]), i => pick(i), cur); x.cap.low.append(facts); const next = x.go('더 큰 별 보기', () => { x.hush(); pick(cur < list.length - 1 ? cur + 1 : 0, true); });
+    x.note('크기는 진짜 비율이에요. 아주 먼 별의 크기는 어림값이에요.'); x.frameOn(2.12, 2.12, [0, .05, 1]); tell(); move(null, .01);
+    // 별을 콕 누르면 그 별로 가요
+    const ray = new T.Raycaster(), v2 = new T.Vector2(); let press; const down = e => press = [e.clientX, e.clientY], up = e => { if (!press || Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 10 || mode) return; const [w, h] = x.sizeNow(); ray.setFromCamera(v2.set(e.clientX / w * 2 - 1, 1 - e.clientY / h * 2), x.cam); const hit = ray.intersectObjects(list.filter(s => s.o.g.visible).map(s => s.o.mesh), false)[0], i = hit ? list.findIndex(s => s.o.mesh === hit.object) : -1; if (i >= 0 && i !== cur) { x.hush(); pick(i, true); } };
+    x.canvas.addEventListener('pointerdown', down); x.canvas.addEventListener('pointerup', up);
+    return { end() { x.canvas.removeEventListener('pointerdown', down); x.canvas.removeEventListener('pointerup', up); }, tick(d) {
+      if (go) { go.t += d; const k = smooth(0, go.s, go.t); L = mixn(go.l0, go.l, k); const a = Math.exp(go.l0), b = Math.exp(go.l); C = Math.abs(go.l - go.l0) < .02 ? mixn(go.c0, go.c, k) : mixn(go.c0, go.c, (Math.exp(L) - a) / (b - a)); if (go.t >= go.s) go = null; }
+      const k = 2 / Math.exp(L), dot = 2.6 / (x.sizeNow()[1] / 2 / Math.tan(x.cam.fov * RAD / 2) / x.cam.position.length()), put = (o, m, X, R, on, glow, min) => { const r = Math.max(R * k, min || 0), w = (X - C) * k; o.g.visible = on && r > .002 && r < 420 && Math.abs(w) - r < 9; m.on = o.g.visible && Math.abs(w) < 3.4; if (!o.g.visible) return; o.g.position.x = w; m.r = r; if (o.star) { o.mesh.scale.setScalar(r); o.glow.material.uniforms.size.value = r * 3.2; o.glow.material.uniforms.o.value = glow; o.glow.visible = glow > .01; } else { o.g.scale.setScalar(r); o.r = r; } };
+      const s = list[cur]; list.forEach((t, i) => { const sel = i === cur, ref = mode === 1 && t.id === 'sun' && !sel; put(t.o, t.m, mode === 0 ? t.line : ref ? at.ref : 0, t.R, mode === 0 || sel || ref, sel ? .55 : ref ? .5 : i < cur ? .3 : 0, ref ? dot : 0); if (mode === 0 && !sel && t.R * k < .16) t.m.on = false; t.m.e.style.fontSize = sel ? '18px' : ''; t.o.mesh.rotation.y += d * .04; const u = t.o.mesh.material.uniforms.dim; if (u) u.value = mode === 0 && !sel ? .8 : 1; if (ref) t.m.e.textContent = t.R * k < .06 ? '태양은 이 점!' : '태양'; else if (t.id === 'sun') t.m.e.textContent = '태양'; if (mode === 2) t.m.on = false; });
+      put(earth, em, at.ref, .00916, mode === 1 && s.id === 'sun', 0, dot);
+      for (const w of WAY) { const r = w.R * k, on = mode === 2 && r > .16 && r < 2.6; w.l.visible = w.d.visible = w.m.on = on; if (on) { w.l.scale.setScalar(r); w.d.position.set(Math.cos(w.a) * r, 0, -Math.sin(w.a) * r); const inn = w.R < s.R; w.l.material.color.set(inn ? 0xfff0c0 : 0x8fa6ff); w.m.e.style.color = inn ? '#ffe9a8' : ''; } } } };
   },
 
   /* ---------- 몸무게 재기 ---------- */

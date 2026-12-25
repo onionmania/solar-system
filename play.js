@@ -19,6 +19,7 @@ const ICON = {
   probe: '<path d="M3 19h13v10H3zM32 19h13v10H32z" fill="#4b7bff"/><path d="M9.5 19v10M38.5 19v10M16 24h16" stroke="#c9d3ff" stroke-width="2"/><rect x="18" y="16" width="12" height="16" rx="3" fill="#ffd27a"/><path d="M17 14a7 7 0 0114 0z" fill="#eef1ff"/><path d="M24 7V3" stroke="#eef1ff" stroke-width="2.5" stroke-linecap="round"/>',
   inside: '<circle cx="24" cy="24" r="19" fill="#4aa3ff"/><path d="M24 24V5a19 19 0 0119 19z" fill="#b8401f"/><path d="M24 24V12a12 12 0 0112 12z" fill="#ff9a2e"/><circle cx="24" cy="24" r="6" fill="#fff0b0"/>',
   weight: '<path d="M8 36h32l3 7H5z" fill="#8fa2ff"/><circle cx="24" cy="13" r="9" fill="#eef1ff"/><path d="M18 13a6 5 0 0112 0 6 5 0 01-12 0z" fill="#26346e"/><path d="M17 21h14l2 11H15z" fill="#eef1ff"/><path d="M20 25h8v4h-8z" fill="#ff8f5a"/>',
+  stars: '<circle cx="30" cy="22" r="17" fill="#ff5a2a"/><path d="M19 14q5-6 12-5M22 30q8 6 17-1" stroke="#ffb06a" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="10" cy="36" r="6" fill="#ffd45c"/><circle cx="3.5" cy="43" r="2" fill="#cfe0ff"/>',
   quiz: '<path d="M24 4l6 13 14 2-10 10 2 14-12-7-12 7 2-14L4 19l14-2z" fill="#ffd45c"/><path d="M20 20q0-5 4.5-5t4.5 4c0 3-5 3-5 7" stroke="#5a3500" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="24" cy="32" r="2" fill="#5a3500"/>',
   board: '<rect x="6" y="5" width="36" height="38" rx="7" fill="#eef1ff"/><circle cx="17" cy="17" r="6" fill="#ff8f5a"/><circle cx="31" cy="17" r="6" fill="#ff8f5a"/><circle cx="17" cy="32" r="6" fill="#ff8f5a"/><circle cx="31" cy="32" r="5" fill="none" stroke="#9aa6d8" stroke-width="2" stroke-dasharray="3 3"/>',
 };
@@ -220,7 +221,7 @@ export function makePlay(app) {
   }
 
   // 천체 카드에 더해지는 단추
-  P.chips = b => [...(INSIDE[b.id] ? [['play:inside', '속 보기']] : []), ...(GRAV[b.id] ? [['play:weight', '몸무게 재기']] : []), ...(b.id === 'earth' ? [['play:day', '낮과 밤'], ['play:season', '계절']] : []), ...(b.id === 'moon' ? [['play:phase', '달 모양'], ['play:eclipse', '일식과 월식']] : [])];
+  P.chips = b => [...(b.id === 'sun' ? [['play:stars', '별 크기 대보기']] : []), ...(INSIDE[b.id] ? [['play:inside', '속 보기']] : []), ...(GRAV[b.id] ? [['play:weight', '몸무게 재기']] : []), ...(b.id === 'earth' ? [['play:day', '낮과 밤'], ['play:season', '계절']] : []), ...(b.id === 'moon' ? [['play:phase', '달 모양'], ['play:eclipse', '일식과 월식']] : [])];
   Object.assign(P, { frame: draw, start, menu, close, stamp, board, quiz, act: () => act?.id, got: () => got, make });
   return P;
 }
