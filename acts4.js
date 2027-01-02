@@ -7,8 +7,8 @@ import { makeCity, makeShore, waveHigh, CITYGROUND, SHADOW } from './city.js';
 import { ROCKS, DROP, DINO, PUSH, PITS } from './play-data.js';
 
 const RAD = Math.PI / 180, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mixn = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const facts = (x, box, list) => { const k = list.flat().join('|'); if (box.dataset.k === k) return; box.dataset.k = k; box.replaceChildren(...list.map(([a, b]) => { const d = x.el('div'); d.append(x.el('dt', '', a), x.el('dd', '', b)); return d; })); };
-const spot = (T, lat, lon, r = 1) => new T.Vector3(Math.cos(lat * RAD) * Math.cos(lon * RAD), Math.sin(lat * RAD), -Math.cos(lat * RAD) * Math.sin(lon * RAD)).multiplyScalar(r);
+export const facts = (x, box, list) => { const k = list.flat().join('|'); if (box.dataset.k === k) return; box.dataset.k = k; box.replaceChildren(...list.map(([a, b]) => { const d = x.el('div'); d.append(x.el('dt', '', a), x.el('dd', '', b)); return d; })); };
+export const spot = (T, lat, lon, r = 1) => new T.Vector3(Math.cos(lat * RAD) * Math.cos(lon * RAD), Math.sin(lat * RAD), -Math.cos(lat * RAD) * Math.sin(lon * RAD)).multiplyScalar(r);
 const round = v => { const k = 10 ** Math.max(0, Math.floor(Math.log10(v)) - (v / 10 ** Math.floor(Math.log10(v)) < 2 ? 1 : 0)); return Math.round(v / k) * k; }; // 어림수
 const len = m => m < 1000 ? `${round(m)}m` : `${+(m / 1000 < 10 ? (m / 1000).toFixed(1) : round(m / 1000))}km`;
 const like = m => m < 90 ? `버스 ${Math.max(1, Math.round(m / 11))}대 길이` : m < 4200 ? `축구장 ${Math.max(1, Math.round(m / 105))}개 길이` : m < 30000 ? `서울의 ${m > 15000 ? '절반쯤' : Math.round(37000 / m) + '분의 1쯤'}` : `서울 ${Math.round(m / 37000)}개 길이`;
@@ -47,7 +47,7 @@ function makeGround(T, sun, time, city = null) {
 }
 
 /* ---------- 불덩이, 꼬리, 튀어 오르는 조각 ---------- */
-function makeBlast(T, Y, time) {
+export function makeBlast(T, Y, time) {
   const g = new T.Group(), add = { transparent: true, depthWrite: false, blending: T.AdditiveBlending };
   const dot = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'), r = q.createRadialGradient(64, 64, 0, 64, 64, 64); [[0, 1], [.12, .8], [.35, .28], [.7, .05], [1, 0]].forEach(([t, a]) => r.addColorStop(t, `rgba(255,255,255,${a})`)); q.fillStyle = r; q.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
   const flash = new T.Sprite(new T.SpriteMaterial({ map: dot, color: 0xfff0d0, opacity: 0, ...add, depthTest: false })), head = new T.Sprite(new T.SpriteMaterial({ map: dot, color: 0xffc27a, opacity: 0, ...add })); flash.renderOrder = 6; g.add(flash, head);
@@ -59,8 +59,8 @@ function makeBlast(T, Y, time) {
   const UP = new T.Vector3(0, 1, 0), dir = new T.Vector3();
   return { g, flash, head, ball, FU, tail, TU, bits, EU, aim(p, back, l, w, k) { tail.visible = head.visible = k > .01; tail.position.copy(p); tail.quaternion.setFromUnitVectors(UP, dir.copy(back).normalize()); tail.scale.set(w, l, w); TU.k.value = k; head.position.copy(p); head.scale.setScalar(w * 9); head.material.opacity = k; }, done() { dot.dispose(); } };
 }
-const stoneMat = (T, Y, iron) => new T.MeshStandardMaterial({ color: iron ? 0x8f8a86 : 0x8a7c6e, map: Y.grained(3), bumpMap: Y.grained(5), bumpScale: iron ? 3 : 5, metalness: iron ? .88 : 0, roughness: iron ? .38 : .95, envMap: Y.daylight, envMapIntensity: iron ? 1.1 : .25 });
-function uvBall(T, g) { const p = g.attributes.position, u = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i += 3) { const a = [0, 1, 2].map(k => { const x = p.getX(i + k), y = p.getY(i + k), z = p.getZ(i + k), r = Math.hypot(x, y, z); return [Math.atan2(z, x) / 6.2832 + .5, Math.asin(clamp(y / r, -1, 1)) / 3.1416 + .5]; }); if (Math.max(a[0][0], a[1][0], a[2][0]) - Math.min(a[0][0], a[1][0], a[2][0]) > .5) a.forEach(q => { if (q[0] < .5) q[0] += 1; }); a.forEach((q, k) => u.set(q, (i + k) * 2)); } g.setAttribute('uv', new T.BufferAttribute(u, 2)); return g; }
+export const stoneMat = (T, Y, iron) => new T.MeshStandardMaterial({ color: iron ? 0x8f8a86 : 0x8a7c6e, map: Y.grained(3), bumpMap: Y.grained(5), bumpScale: iron ? 3 : 5, metalness: iron ? .88 : 0, roughness: iron ? .38 : .95, envMap: Y.daylight, envMapIntensity: iron ? 1.1 : .25 });
+export function uvBall(T, g) { const p = g.attributes.position, u = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i += 3) { const a = [0, 1, 2].map(k => { const x = p.getX(i + k), y = p.getY(i + k), z = p.getZ(i + k), r = Math.hypot(x, y, z); return [Math.atan2(z, x) / 6.2832 + .5, Math.asin(clamp(y / r, -1, 1)) / 3.1416 + .5]; }); if (Math.max(a[0][0], a[1][0], a[2][0]) - Math.min(a[0][0], a[1][0], a[2][0]) > .5) a.forEach(q => { if (q[0] < .5) q[0] += 1; }); a.forEach((q, k) => u.set(q, (i + k) * 2)); } g.setAttribute('uv', new T.BufferAttribute(u, 2)); return g; }
 
 /* ---------- 1. 소행성 떨어뜨리기 ---------- */
 // 구덩이 지름(m). 콜린스 등(2005)의 충돌 계산식을 썼어요. 작은 쇳덩이는 공기에 느려진 빠르기로 계산해요

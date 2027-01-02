@@ -42,7 +42,7 @@ body.playing #ui{display:block}
 .wide{display:block;width:100%;min-height:50px;margin-top:10px;border-radius:25px;background:var(--ink);color:#10142c;font-size:18px;font-weight:800}
 .wide.hot{background:var(--hot);color:#2a0d00}
 .wide:disabled{opacity:.45}
-#panel dl+.seg,#panel dl+div>.seg:first-child{margin-top:12px}
+#panel dl+.seg,#panel dl~div>.seg:first-child,#panel dl~div>.roll:first-child{margin-top:12px}
 #panel dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 0}
 #panel dt{font-size:13px;color:var(--soft);line-height:1.3}#panel dd{margin:2px 0 0;font-size:16px;font-weight:700;line-height:1.25;word-break:keep-all}
 .step{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:8px}
@@ -101,5 +101,6 @@ body.playing #ui .bar{right:116px}#ui h2{white-space:nowrap}
 #trip:not([hidden])~#toast{top:calc(124px + var(--st))}
 .lamp{margin:2px 0 8px;padding:9px 14px;border-radius:18px;background:#0b1030;color:var(--soft);text-align:center;font-weight:700;font-size:16px}.lamp.on{background:#1f8a54;color:#fff;box-shadow:0 0 0 3px #6be0a0}
 #panel .meter{margin:0 0 4px}.medal{text-align:center;font-size:38px;line-height:1.1;color:#3a4580}.medal .on{color:#ffd45c}
+#panel .cap b{word-break:keep-all}#panel .next{display:block;width:100%;min-height:46px;margin:10px 0 2px;border-radius:23px;border:1.5px solid var(--line);font-size:16px;font-weight:700;color:var(--ink)}#panel .next:active{transform:scale(.97)}
 .press{min-height:64px;touch-action:none;-webkit-touch-callout:none}.run span,.run b{white-space:nowrap}#panel .plain{margin:8px auto 0}
 @media(max-width:380px){.seg button{font-size:15px;padding:0 2px;letter-spacing:-.03em}}

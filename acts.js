@@ -7,6 +7,7 @@ import { galaxy } from './galaxy.js';
 import { life, hole, night, launch } from './acts2.js';
 import { air, sats, reuse } from './acts3.js';
 import { impact, dino, guard, pits } from './acts4.js';
+import { mass, gravity, bend, orbit, round } from './acts5.js';
 import { LOOK, makeLooks } from './starlook.js';
 
 const RAD = Math.PI / 180, mixn = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -30,7 +31,7 @@ export function moonAngle(d) { // d: 2000-01-01 12시부터 지난 날
 
 const CRISP = { crisp: 1 }; // 밝은 쪽은 더 밝게, 어두운 쪽은 더 어둡게
 export const ACTS = {
-  galaxy, life, hole, night, launch, air, sats, reuse, impact, dino, guard, pits,
+  galaxy, life, hole, night, launch, air, sats, reuse, impact, dino, guard, pits, mass, gravity, bend, orbit, round,
   /* ---------- 일식과 월식 ---------- */
   eclipse(x) {
     const T = x.THREE, R = 3.6, at = new T.Vector3(-1.7, 0, 0); let lunar = false, ctl;
